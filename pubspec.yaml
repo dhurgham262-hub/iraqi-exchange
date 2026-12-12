@@ -1,3 +1,4 @@
+
 name: iraqi_exchange_demo
 description: Iraqi Exchange demo app with clearly labeled mock exchange rates.
 publish_to: 'none'
@@ -9,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.2
+  cupertino_icons: ^1.0.8
 
 dev_dependencies:
   flutter_test:
