@@ -1,3 +1,4 @@
+
 name: Build Iraqi Exchange APK
 
 on:
@@ -29,11 +30,11 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android .
 
-            - name: Install dependencies
+      - name: Install dependencies
         run: flutter pub get
 
       - name: Generate app icons
-        run: dart run flutter_launcher_iconsget
+        run: dart run flutter_launcher_icons
 
       - name: Build APK
         run: flutter build apk --release
@@ -43,4 +44,3 @@ jobs:
         with:
           name: iraqi-exchange-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
