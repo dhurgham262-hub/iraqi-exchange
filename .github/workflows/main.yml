@@ -1,4 +1,3 @@
-
 name: Build Iraqi Exchange APK
 
 on:
@@ -29,6 +28,11 @@ jobs:
 
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.iraqiexchange .
+
+      - name: Set Arabic App Name
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="البورصة العراقية"/' android/app/src/main/AndroidManifest.xml
+          echo "App name updated successfully"
 
       - name: Install dependencies
         run: flutter pub get
