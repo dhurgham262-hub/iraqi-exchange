@@ -38,14 +38,20 @@ static const cities = <String>[
   };
 
   // Illustrative conversion values only; not suitable for financial decisions.
-  static const globalCurrencies = <ExchangeRate>[
-    ExchangeRate(code: 'EUR', name: 'اليورو', buy: 161000, sell: 163000),
-    ExchangeRate(code: 'GBP', name: 'الجنيه الإسترليني', buy: 188000, sell: 191000),
-    ExchangeRate(code: 'KWD', name: 'الدينار الكويتي', buy: 480000, sell: 490000),
-    ExchangeRate(code: 'SAR', name: 'الريال السعودي', buy: 39700, sell: 40100),
-    ExchangeRate(code: 'AED', name: 'الدرهم الإماراتي', buy: 40500, sell: 40900),
-    ExchangeRate(code: 'TRY', name: 'الليرة التركية', buy: 4300, sell: 4500),
-  ];
+  
+static const globalCurrencies = <ExchangeRate>[
+  ExchangeRate(code: 'EUR', name: 'اليورو', buy: 161000, sell: 163000),
+  ExchangeRate(code: 'GBP', name: 'الجنيه الإسترليني', buy: 188000, sell: 191000),
+  ExchangeRate(code: 'KWD', name: 'الدينار الكويتي', buy: 480000, sell: 490000),
+  ExchangeRate(code: 'SAR', name: 'الريال السعودي', buy: 39700, sell: 40100),
+  ExchangeRate(code: 'AED', name: 'الدرهم الإماراتي', buy: 40500, sell: 40900),
+  ExchangeRate(code: 'TRY', name: 'الليرة التركية', buy: 4300, sell: 4500),
+
+  // قيم مؤقتة للتطوير فقط وليست أسعار سوق فعلية
+  ExchangeRate(code: 'JOD', name: 'الدينار الأردني', buy: 0, sell: 0),
+  ExchangeRate(code: 'IRT', name: 'التومان الإيراني', buy: 0, sell: 0),
+];
+
 
   Future<Map<String, dynamic>> getDemoSnapshot(String city) async {
     return {
