@@ -39,6 +39,13 @@ jobs:
       - name: Build APK
         run: flutter build apk --release
 
+      - name: Inspect Android Manifest
+        run: |
+          echo "=== ANDROID MANIFEST FILES ==="
+          find build/app/intermediates -name AndroidManifest.xml
+          echo "=== MERGED MANIFEST DETAILS ==="
+          find build/app/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -print -exec cat {} \;
+
       - name: Verify APK
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
@@ -53,7 +60,6 @@ jobs:
           "$AAPT" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:|native-code:"
           echo "=== APK SHA256 ==="
           sha256sum "$APK"
-
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
