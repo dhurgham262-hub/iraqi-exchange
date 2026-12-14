@@ -7,7 +7,7 @@ import '../models/exchange_rate.dart';
 class ExchangeRateService {
   // ضع هنا رابط Cloudflare Worker الخاص بك
   static const String workerUrl =
-      'https://YOUR-WORKER.workers.dev';
+    'https://iraqi-exchange-api.dhurgham2014.workers.dev';
 
   static const Duration timeout = Duration(seconds: 20);
 
