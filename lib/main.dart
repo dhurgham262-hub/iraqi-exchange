@@ -150,7 +150,7 @@ class _MainShellState extends State<MainShell> {
     final globalRates =
         rates.where((r) => r.code != 'USD').toList();
 
-    final pages = [
+    final List<Widget> pages = [
       HomePage(
         usd: usd,
         globalRates: globalRates,
@@ -167,6 +167,7 @@ class _MainShellState extends State<MainShell> {
       ),
       SettingsPage(
         lastFetchedAt: lastFetchedAt,
+        loading: loading,
         onRefresh: loadRates,
       ),
     ];
@@ -287,6 +288,7 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
+
           if (loading && usd == null)
             const Center(
               child: Padding(
@@ -294,6 +296,7 @@ class HomePage extends StatelessWidget {
                 child: CircularProgressIndicator(color: green),
               ),
             ),
+
           if (error != null)
             Card(
               child: Padding(
@@ -305,6 +308,7 @@ class HomePage extends StatelessWidget {
                 ),
               ),
             ),
+
           if (usd != null) ...[
             const Text(
               'الدولار الأمريكي مقابل الدينار العراقي',
@@ -374,6 +378,7 @@ class HomePage extends StatelessWidget {
               ),
             ),
           ],
+
           const SizedBox(height: 22),
           const Text(
             'العملات العالمية',
@@ -384,6 +389,7 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+
           if (globalRates.isEmpty)
             const Card(
               child: Padding(
@@ -394,10 +400,13 @@ class HomePage extends StatelessWidget {
                 ),
               ),
             ),
+
           ...globalRates.map(
             (rate) => _CurrencyTile(rate: rate),
           ),
+
           const SizedBox(height: 16),
+
           if (lastFetchedAt != null)
             Text(
               'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}',
@@ -407,6 +416,7 @@ class HomePage extends StatelessWidget {
                 fontSize: 12,
               ),
             ),
+
           const SizedBox(height: 12),
           const Text(
             'المؤسس والمطور: ضرغام وتوت',
@@ -714,9 +724,6 @@ class MarketsPage extends StatelessWidget {
             subtitle: Text(
               lastFetchedAt == null
                   ? 'التحديث كل 60 دقيقة أثناء تشغيل التطبيق'
-                  : 'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}\nالتحديث كل 60 دقيقة أثناء تشغيل التطبيق',
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        
+                  : 'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}\n'
+                      'التحديث كل 60 دقيقة أثناء تشغيل التطبيق',
+          
