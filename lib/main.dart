@@ -1,5 +1,6 @@
-
+import 'dart:async';
 import 'package:flutter/material.dart';
+
 import 'models/exchange_rate.dart';
 import 'services/exchange_rate_service.dart';
 
@@ -45,16 +46,43 @@ class _MainShellState extends State<MainShell> {
   int index = 0;
   late Future<List<ExchangeRate>> ratesFuture;
 
+  Timer? refreshTimer;
+  DateTime? lastFetchedAt;
+
   @override
   void initState() {
     super.initState();
-    ratesFuture = ExchangeRateService.fetchRates();
+
+    ratesFuture = loadRates();
+
+    refreshTimer = Timer.periodic(
+      const Duration(minutes: 60),
+      (_) => refreshRates(),
+    );
+  }
+
+  Future<List<ExchangeRate>> loadRates() async {
+    final rates = await ExchangeRateService.fetchRates();
+
+    if (mounted) {
+      setState(() {
+        lastFetchedAt = DateTime.now();
+      });
+    }
+
+    return rates;
   }
 
   void refreshRates() {
     setState(() {
-      ratesFuture = ExchangeRateService.fetchRates();
+      ratesFuture = loadRates();
     });
+  }
+
+  @override
+  void dispose() {
+    refreshTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -64,19 +92,32 @@ class _MainShellState extends State<MainShell> {
       builder: (context, snapshot) {
         final rates = snapshot.data ?? [];
 
-        final usd = rates.where((r) => r.code == 'USD')
-            .firstOrNull;
+        ExchangeRate? usd;
+        try {
+          usd = rates.firstWhere((r) => r.code == 'USD');
+        } catch (_) {}
+
+        final globalRates =
+            rates.where((r) => r.code != 'USD').toList();
+
+        final loading =
+            snapshot.connectionState == ConnectionState.waiting;
 
         final pages = [
           HomePage(
             usd: usd,
-            loading: snapshot.connectionState ==
-                ConnectionState.waiting,
+            globalRates: globalRates,
+            loading: loading,
             error: snapshot.error?.toString(),
+            lastFetchedAt: lastFetchedAt,
             onRefresh: refreshRates,
           ),
           ConverterPage(usd: usd),
-          const MarketsPage(),
+          MarketsPage(
+            globalRates: globalRates,
+            loading: loading,
+            lastFetchedAt: lastFetchedAt,
+          ),
           const SettingsPage(),
         ];
 
@@ -115,15 +156,19 @@ class _MainShellState extends State<MainShell> {
 
 class HomePage extends StatelessWidget {
   final ExchangeRate? usd;
+  final List<ExchangeRate> globalRates;
   final bool loading;
   final String? error;
+  final DateTime? lastFetchedAt;
   final VoidCallback onRefresh;
 
   const HomePage({
     super.key,
     required this.usd,
+    required this.globalRates,
     required this.loading,
     required this.error,
+    required this.lastFetchedAt,
     required this.onRefresh,
   });
 
@@ -259,15 +304,13 @@ class HomePage extends StatelessWidget {
               ] else
                 Text(
                   error ?? 'تعذر تحميل الأسعار',
-                  style: const TextStyle(
-                    color: Colors.white,
-                  ),
+                  style: const TextStyle(color: Colors.white),
                 ),
             ],
           ),
         ),
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 15),
 
         Container(
           padding: const EdgeInsets.all(14),
@@ -292,30 +335,66 @@ class HomePage extends StatelessWidget {
           ),
         ),
 
+        const SizedBox(height: 18),
+
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'العملات العالمية',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17,
+                  color: navy,
+                ),
+              ),
+            ),
+            Text(
+              '${globalRates.length} عملات',
+              style: const TextStyle(
+                color: Colors.blueGrey,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        if (loading && globalRates.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else if (globalRates.isEmpty)
+          _emptyBox('لا توجد أسعار عالمية متاحة حالياً')
+        else
+          ...globalRates.map(
+            (rate) => _currencyTile(rate),
+          ),
+
         const SizedBox(height: 15),
 
-        const Text(
-          'العملات العالمية',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-            color: navy,
+        if (lastFetchedAt != null)
+          Container(
+            padding: const EdgeInsets.all(13),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.update, color: green),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}',
+                    style: const TextStyle(
+                      color: navy,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-
-        const SizedBox(height: 8),
-
-        Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Text(
-            'سيتم إضافة أسعار العملات العالمية في المرحلة التالية.',
-            style: TextStyle(color: Colors.blueGrey),
-          ),
-        ),
 
         const SizedBox(height: 20),
 
@@ -361,6 +440,97 @@ Widget _priceBox(String label, String value) {
           ),
         ),
       ],
+    ),
+  );
+}
+
+Widget _currencyTile(ExchangeRate rate) {
+  return Container(
+    margin: const EdgeInsets.only(bottom: 9),
+    padding: const EdgeInsets.symmetric(
+      horizontal: 14,
+      vertical: 13,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: green.withOpacity(.10),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            rate.code,
+            style: const TextStyle(
+              color: green,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                rate.name,
+                style: const TextStyle(
+                  color: navy,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                rate.code,
+                style: const TextStyle(
+                  color: Colors.blueGrey,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '${_fmt(rate.sell)} د.ع',
+              style: const TextStyle(
+                color: navy,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            const Text(
+              'سعر مرجعي',
+              style: TextStyle(
+                color: Colors.blueGrey,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _emptyBox(String message) {
+  return Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Text(
+      message,
+      style: const TextStyle(color: Colors.blueGrey),
     ),
   );
 }
@@ -461,7 +631,16 @@ class _ConverterPageState extends State<ConverterPage> {
 }
 
 class MarketsPage extends StatelessWidget {
-  const MarketsPage({super.key});
+  final List<ExchangeRate> globalRates;
+  final bool loading;
+  final DateTime? lastFetchedAt;
+
+  const MarketsPage({
+    super.key,
+    required this.globalRates,
+    required this.loading,
+    required this.lastFetchedAt,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -476,47 +655,66 @@ class MarketsPage extends StatelessWidget {
             color: navy,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        const Text(
+          'أسعار العملات العالمية مقابل الدينار العراقي',
+          style: TextStyle(color: Colors.blueGrey),
+        ),
+        const SizedBox(height: 18),
+
+        if (loading && globalRates.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else if (globalRates.isEmpty)
+          _emptyBox('لا توجد بيانات متاحة حالياً')
+        else
+          ...globalRates.map((rate) => _currencyTile(rate)),
+
+        const SizedBox(height: 15),
+
         Container(
-          height: 190,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
           ),
-          child: const Column(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'حركة أسعار العملات',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: navy,
-                ),
+              const Row(
+                children: [
+                  Icon(Icons.schedule, color: green),
+                  SizedBox(width: 9),
+                  Text(
+                    'جدول تحديث الأسعار',
+                    style: TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: Center(
-                  child: Icon(
-                    Icons.show_chart,
-                    size: 75,
+              const SizedBox(height: 10),
+              const Text(
+                'الدولار: 9 مرات يومياً حسب جدول بغداد.',
+                style: TextStyle(color: Colors.blueGrey),
+              ),
+              const SizedBox(height: 5),
+              const Text(
+                'العملات العالمية: مرة يومياً.',
+                style: TextStyle(color: Colors.blueGrey),
+              ),
+              if (lastFetchedAt != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}',
+                  style: const TextStyle(
                     color: green,
+                    fontSize: 12,
                   ),
                 ),
-              ),
-              Text(
-                'البيانات التاريخية قيد التطوير',
-                style: TextStyle(
-                  color: Colors.blueGrey,
-                  fontSize: 11,
-                ),
-              ),
+              ],
             ],
           ),
-        ),
-        const SizedBox(height: 15),
-        const ListTile(
-          leading: Icon(Icons.schedule, color: green),
-          title: Text('تحديث الأسعار'),
-          subtitle: Text('كل 60 دقيقة - التحديث التلقائي قيد الإعداد'),
         ),
       ],
     );
@@ -547,27 +745,5 @@ class SettingsPage extends StatelessWidget {
         ),
         const ListTile(
           leading: Icon(Icons.timer_outlined),
-          title: Text('معدل التحديث'),
-          subtitle: Text('كل 60 دقيقة'),
-        ),
-        const ListTile(
-          leading: Icon(Icons.info_outline),
-          title: Text('حول التطبيق'),
-          subtitle: Text('البورصة العراقية - الإصدار 0.1.0'),
-        ),
-        const ListTile(
-          leading: Icon(Icons.person_outline),
-          title: Text('المؤسس والمطور'),
-          subtitle: Text('ضرغام وتوت'),
-        ),
-      ],
-    );
-  }
-}
-
-String _fmt(num n) {
-  return n.round().toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (m) => ',',
-  );
-}
+          title: Text('معدل جلب الأسعار'),
+          subtitle: Text('كل 60
