@@ -1,172 +1,64 @@
 
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
 import '../models/exchange_rate.dart';
 
-/// بيانات تجريبية فقط وليست أسعار السوق الفعلية.
-/// سيتم ربط مزود أسعار مرخص لاحقاً.
 class ExchangeRateService {
+  // ضع هنا رابط Cloudflare Worker الخاص بك
+  static const String workerUrl =
+      'https://YOUR-WORKER.workers.dev';
 
-  static const cities = <String>[
-    'بغداد',
-    'البصرة',
-    'نينوى',
-    'أربيل',
-    'السليمانية',
-    'دهوك',
-    'كركوك',
-    'ديالى',
-    'الأنبار',
-    'صلاح الدين',
-    'بابل',
-    'كربلاء',
-    'النجف',
-    'القادسية',
-    'المثنى',
-    'ذي قار',
-    'ميسان',
-    'واسط',
-    'حلبجة',
-  ];
+  static const Duration timeout = Duration(seconds: 20);
 
-  static const usdByCity = <String, ExchangeRate>{
-    'بغداد': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'البصرة': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149200, sell: 150200,
-    ),
-    'نينوى': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'أربيل': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149300, sell: 150300,
-    ),
-    'السليمانية': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149300, sell: 150300,
-    ),
+  static Future<ExchangeRate> fetchUsdRate() async {
+    final uri = Uri.parse('$workerUrl/rate/USD/IQD');
 
-    'دهوك': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149300, sell: 150300,
-    ),
-    'كركوك': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'ديالى': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'الأنبار': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'صلاح الدين': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149000, sell: 150000,
-    ),
-    'بابل': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'كربلاء': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'النجف': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'القادسية': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'المثنى': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'ذي قار': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149200, sell: 150200,
-    ),
-    'ميسان': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149200, sell: 150200,
-    ),
-    'واسط': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149100, sell: 150100,
-    ),
-    'حلبجة': ExchangeRate(
-      code: 'USD', name: 'الدولار الأمريكي',
-      buy: 149300, sell: 150300,
-    ),
-  };
-  static const globalCurrencies = <ExchangeRate>[
-    ExchangeRate(
-      code: 'EUR',
-      name: 'اليورو',
-      buy: 161000,
-      sell: 163000,
-    ),
-    ExchangeRate(
-      code: 'GBP',
-      name: 'الجنيه الإسترليني',
-      buy: 188000,
-      sell: 191000,
-    ),
-    ExchangeRate(
-      code: 'KWD',
-      name: 'الدينار الكويتي',
-      buy: 480000,
-      sell: 490000,
-    ),
-    ExchangeRate(
-      code: 'SAR',
-      name: 'الريال السعودي',
-      buy: 39700,
-      sell: 40100,
-    ),
-    ExchangeRate(
-      code: 'AED',
-      name: 'الدرهم الإماراتي',
-      buy: 40500,
-      sell: 40900,
-    ),
-    ExchangeRate(
-      code: 'TRY',
-      name: 'الليرة التركية',
-      buy: 4300,
-      sell: 4500,
-    ),
+    final response = await http
+        .get(uri, headers: {
+          'Accept': 'application/json',
+        })
+        .timeout(timeout);
 
-    // أسعار غير متوفرة حالياً
-    ExchangeRate(
-      code: 'JOD',
-      name: 'الدينار الأردني',
-      buy: 0,
-      sell: 0,
-    ),
-    ExchangeRate(
-      code: 'IRT',
-      name: 'التومان الإيراني',
-      buy: 0,
-      sell: 0,
-    ),
-  ];
-  
-  Future<Map<String, dynamic>> getDemoSnapshot(String city) async {
-    return {
-      'city': city,
-      'usd': usdByCity[city]!,
-      'currencies': globalCurrencies,
-      'isDemo': true,
-      'source': 'بيانات تجريبية محلية',
-      'updatedAt': DateTime.now(),
-    };
+    if (response.statusCode != 200) {
+      throw Exception(
+        'فشل جلب الأسعار: ${response.statusCode}',
+      );
+    }
+
+    final Map<String, dynamic> data =
+        jsonDecode(response.body);
+
+    final providers = data['providers'] as List?;
+
+    if (providers == null || providers.isEmpty) {
+      throw Exception('لا توجد بيانات أسعار متاحة');
+    }
+
+    final provider =
+        providers.first as Map<String, dynamic>;
+
+    final buy = (provider['bid'] as num?)?.toDouble();
+    final sell = (provider['ask'] as num?)?.toDouble();
+
+    if (buy == null || sell == null) {
+      throw Exception('بيانات الشراء والبيع غير مكتملة');
+    }
+
+    return ExchangeRate(
+      code: 'USD',
+      name: 'الدولار الأمريكي',
+      buy: buy,
+      sell: sell,
+    );
   }
+
+  static Future<List<ExchangeRate>> fetchRates() async {
+    final usd = await fetchUsdRate();
+    return [usd];
+  }
+
+  static const List<ExchangeRate> usdByCity = [];
+
+  static const List<ExchangeRate> globalCurrencies = [];
 }
