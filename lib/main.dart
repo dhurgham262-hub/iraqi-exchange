@@ -733,3 +733,85 @@ class MarketsPage extends StatelessWidget {
     );
   }
 }
+class SettingsPage extends StatelessWidget {
+  final DateTime? lastFetchedAt;
+  final bool loading;
+  final Future<void> Function() onRefresh;
+
+  const SettingsPage({
+    super.key,
+    required this.lastFetchedAt,
+    required this.loading,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'الإعدادات',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: darkGreen,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.refresh, color: green),
+            title: const Text('تحديث الأسعار'),
+            subtitle: Text(
+              loading
+                  ? 'جارٍ تحديث البيانات...'
+                  : 'اضغط لتحديث الأسعار الآن',
+            ),
+            trailing: loading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: green,
+                    ),
+                  )
+                : const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: loading ? null : onRefresh,
+          ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.schedule, color: green),
+            title: const Text('آخر تحديث'),
+            subtitle: Text(
+              lastFetchedAt == null
+                  ? 'لم يتم جلب الأسعار بعد'
+                  : _dateTime(lastFetchedAt!),
+            ),
+          ),
+        ),
+        Card(
+          child: const ListTile(
+            leading: Icon(Icons.info_outline, color: green),
+            title: Text('عن التطبيق'),
+            subtitle: Text(
+              'البورصة العراقية\n'
+              'متابعة أسعار الصرف في العراق',
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'المؤسس والمطور: ضرغام وتوت',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: darkGreen,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
