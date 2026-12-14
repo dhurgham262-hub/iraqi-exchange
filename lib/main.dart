@@ -635,3 +635,101 @@ class _ConverterPageState extends State<ConverterPage> {
     );
   }
 }
+class MarketsPage extends StatelessWidget {
+  final List<ExchangeRate> globalRates;
+  final bool loading;
+  final DateTime? lastFetchedAt;
+
+  const MarketsPage({
+    super.key,
+    required this.globalRates,
+    required this.loading,
+    required this.lastFetchedAt,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'الأسواق والعملات',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: darkGreen,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.account_balance,
+              color: green,
+              size: 32,
+            ),
+            title: const Text(
+              'بورصة بغداد',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text('متابعة أسعار الصرف في العراق'),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'العملات العالمية',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: darkGreen,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (loading && globalRates.isEmpty)
+                  const Center(
+                    child: CircularProgressIndicator(color: green),
+                  ),
+                if (!loading && globalRates.isEmpty)
+                  const Text('لا توجد بيانات متاحة حالياً.'),
+                ...globalRates.map(
+                  (rate) => _CurrencyTile(rate: rate),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.schedule, color: green),
+            title: const Text('جدول تحديث الأسعار'),
+            subtitle: Text(
+              lastFetchedAt == null
+                  ? 'التحديث كل 60 دقيقة أثناء تشغيل التطبيق'
+                  : 'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}\n'
+                      'التحديث كل 60 دقيقة أثناء تشغيل التطبيق',
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.public, color: green),
+            title: const Text('مصدر البيانات'),
+            subtitle: const Text(
+              'أسعار الدولار: XCHANGE\n'
+              'العملات العالمية: حسب البيانات المتاحة من مزود الخدمة',
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+}
