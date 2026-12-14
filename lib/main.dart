@@ -498,3 +498,140 @@ class _CurrencyTile extends StatelessWidget {
     );
   }
 }
+class ConverterPage extends StatefulWidget {
+  final ExchangeRate? usd;
+
+  const ConverterPage({
+    super.key,
+    required this.usd,
+  });
+
+  @override
+  State<ConverterPage> createState() => _ConverterPageState();
+}
+
+class _ConverterPageState extends State<ConverterPage> {
+  final TextEditingController controller = TextEditingController();
+  double? result;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void calculate() {
+    final amount = double.tryParse(
+      controller.text.trim().replaceAll(',', '.'),
+    );
+
+    if (amount == null || amount < 0 || widget.usd == null) {
+      setState(() {
+        result = null;
+      });
+      return;
+    }
+
+    setState(() {
+      result = amount * widget.usd!.sell;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rate = widget.usd?.sell;
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const Text(
+          'محول العملات',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: darkGreen,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              children: [
+                const Text(
+                  'الدولار الأمريكي إلى الدينار العراقي',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'المبلغ بالدولار',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.attach_money),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: green, width: 2),
+                    ),
+                  ),
+                  onChanged: (_) => calculate(),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: white,
+                    ),
+                    onPressed: calculate,
+                    icon: const Icon(Icons.calculate),
+                    label: const Text('احسب'),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                if (result != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: page,
+                      border: Border.all(color: gold),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text('القيمة بالدينار العراقي'),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${_fmt(result!)} د.ع',
+                          style: const TextStyle(
+                            fontSize: 24,
+                            color: green,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                if (rate != null)
+                  Text(
+                    'سعر الدولار: ${_fmt(rate)} د.ع',
+                    style: const TextStyle(color: Colors.black54),
+                  )
+                else
+                  const Text(
+                    'السعر غير متاح حالياً',
+                    style: TextStyle(color: Colors.red),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
