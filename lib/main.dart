@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -83,18 +82,15 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int selectedIndex = 0;
-
   List<ExchangeRate> rates = [];
   bool loading = true;
   String? error;
   DateTime? lastFetchedAt;
-
   Timer? refreshTimer;
 
   @override
   void initState() {
     super.initState();
-
     loadRates();
 
     refreshTimer = Timer.periodic(
@@ -119,7 +115,6 @@ class _MainShellState extends State<MainShell> {
 
     try {
       final result = await ExchangeRateService.fetchRates();
-
       if (!mounted) return;
 
       setState(() {
@@ -131,7 +126,7 @@ class _MainShellState extends State<MainShell> {
           error = 'لا توجد أسعار متاحة حالياً';
         }
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       setState(() {
@@ -225,7 +220,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
-
 class HomePage extends StatelessWidget {
   final ExchangeRate? usd;
   final List<ExchangeRate> globalRates;
@@ -265,11 +259,7 @@ class HomePage extends StatelessWidget {
             ),
             child: const Column(
               children: [
-                Icon(
-                  Icons.account_balance,
-                  color: gold,
-                  size: 46,
-                ),
+                Icon(Icons.account_balance, color: gold, size: 46),
                 SizedBox(height: 12),
                 Text(
                   'البورصة العراقية',
@@ -508,222 +498,3 @@ class _CurrencyTile extends StatelessWidget {
     );
   }
 }
-
-class ConverterPage extends StatefulWidget {
-  final ExchangeRate? usd;
-
-  const ConverterPage({
-    super.key,
-    required this.usd,
-  });
-
-  @override
-  State<ConverterPage> createState() => _ConverterPageState();
-}
-
-class _ConverterPageState extends State<ConverterPage> {
-  final TextEditingController controller = TextEditingController();
-
-  double? result;
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void calculate() {
-    final amount = double.tryParse(
-      controller.text.trim().replaceAll(',', '.'),
-    );
-
-    if (amount == null || amount < 0 || widget.usd == null) {
-      setState(() {
-        result = null;
-      });
-      return;
-    }
-
-    setState(() {
-      result = amount * widget.usd!.sell;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rate = widget.usd?.sell;
-
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const Text(
-          'محول العملات',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: darkGreen,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                const Text(
-                  'الدولار الأمريكي إلى الدينار العراقي',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 18),
-                TextField(
-                  controller: controller,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'المبلغ بالدولار',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.attach_money),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: green, width: 2),
-                    ),
-                  ),
-                  onChanged: (_) => calculate(),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: white,
-                    ),
-                    onPressed: calculate,
-                    icon: const Icon(Icons.calculate),
-                    label: const Text('احسب'),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                if (result != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: page,
-                      border: Border.all(color: gold),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text('القيمة بالدينار العراقي'),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${_fmt(result!)} د.ع',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            color: green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                if (rate != null)
-                  Text(
-                    'سعر الدولار: ${_fmt(rate)} د.ع',
-                    style: const TextStyle(color: Colors.black54),
-                  )
-                else
-                  const Text(
-                    'السعر غير متاح حالياً',
-                    style: TextStyle(color: Colors.red),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class MarketsPage extends StatelessWidget {
-  final List<ExchangeRate> globalRates;
-  final bool loading;
-  final DateTime? lastFetchedAt;
-
-  const MarketsPage({
-    super.key,
-    required this.globalRates,
-    required this.loading,
-    required this.lastFetchedAt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'الأسواق والعملات',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: darkGreen,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.account_balance,
-              color: green,
-              size: 32,
-            ),
-            title: const Text(
-              'بورصة بغداد',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text('متابعة أسعار الصرف في العراق'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'العملات العالمية',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: darkGreen,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (loading && globalRates.isEmpty)
-                  const Center(
-                    child: CircularProgressIndicator(color: green),
-                  ),
-                if (!loading && globalRates.isEmpty)
-                  const Text('لا توجد بيانات متاحة حالياً.'),
-                ...globalRates.map(
-                  (rate) => _CurrencyTile(rate: rate),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.schedule, color: green),
-            title: const Text('جدول تحديث الأسعار'),
-            subtitle: Text(
-              lastFetchedAt == null
-                  ? 'التحديث كل 60 دقيقة أثناء تشغيل التطبيق'
-                  : 'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}\n'
-                      'التحديث كل 60 دقيقة أثناء تشغيل التطبيق',
-          
