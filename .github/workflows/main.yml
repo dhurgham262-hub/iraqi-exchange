@@ -1,3 +1,4 @@
+
 name: Build Iraqi Exchange APK
 
 on:
@@ -29,10 +30,30 @@ jobs:
       - name: Generate Android project files
         run: flutter create --platforms=android --org com.iraqiexchange .
 
+      - name: Add Internet Permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          content = p.read_text()
+
+          permission = '<uses-permission android:name="android.permission.INTERNET"/>'
+
+          if "android.permission.INTERNET" not in content:
+              content = content.replace(
+                  '<application',
+                  permission + '\n    <application',
+                  1
+              )
+
+          p.write_text(content)
+          print("Internet permission verified.")
+          PY
+
       - name: Set Arabic App Name
         run: |
           sed -i 's/android:label="[^"]*"/android:label="البورصة العراقية"/' android/app/src/main/AndroidManifest.xml
-          echo "App name updated successfully"
 
       - name: Install dependencies
         run: flutter pub get
@@ -45,24 +66,18 @@ jobs:
 
       - name: Inspect Android Manifest
         run: |
-          echo "=== ANDROID MANIFEST FILES ==="
-          find build/app/intermediates -name AndroidManifest.xml
-          echo "=== MERGED MANIFEST DETAILS ==="
-          find build/app/intermediates -path '*merged_manifest*' -name AndroidManifest.xml -print -exec cat {} \;
+          echo "=== ANDROID MANIFEST ==="
+          cat android/app/src/main/AndroidManifest.xml
 
       - name: Verify APK
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
-          echo "=== APK FILE ==="
           ls -lh "$APK"
           file "$APK"
-          echo "=== APK SIGNATURE ==="
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-          echo "=== APK PACKAGE AND ANDROID VERSION ==="
+          APK_SIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          "$APK_SIGNER" verify --verbose --print-certs "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
-          "$AAPT" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:|native-code:"
-          echo "=== APK SHA256 ==="
+          "$AAPT" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:"
           sha256sum "$APK"
 
       - name: Upload APK
