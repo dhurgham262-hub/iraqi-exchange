@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -186,7 +187,6 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final usdRates = rates.where((r) => r.code == 'USD');
-
     final ExchangeRate? usd =
         usdRates.isEmpty ? null : usdRates.first;
 
@@ -202,7 +202,10 @@ class _MainShellState extends State<MainShell> {
         lastFetchedAt: lastFetchedAt,
         onRefresh: refreshAll,
       ),
-      ConverterPage(usd: usd),
+      ConverterPage(
+        usd: usd,
+        globalRates: globalRates,
+      ),
       MarketsPage(
         globalRates: globalRates,
         loading: loading,
@@ -272,7 +275,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
-
 class HomePage extends StatelessWidget {
   final ExchangeRate? usd;
   final List<ExchangeRate> globalRates;
@@ -330,6 +332,7 @@ class HomePage extends StatelessWidget {
               ],
             ),
           ),
+
           const SizedBox(height: 22),
 
           if (loading && usd == null)
@@ -361,7 +364,9 @@ class HomePage extends StatelessWidget {
                 color: darkGreen,
               ),
             ),
+
             const SizedBox(height: 12),
+
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
@@ -378,7 +383,9 @@ class HomePage extends StatelessWidget {
                       color: Colors.black54,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(
                     '${_fmt(usd!.sell)} د.ع',
                     style: const TextStyle(
@@ -387,11 +394,14 @@ class HomePage extends StatelessWidget {
                       color: green,
                     ),
                   ),
+
                   const Text(
                     'سعر البيع',
                     style: TextStyle(color: Colors.black54),
                   ),
+
                   const Divider(height: 28),
+
                   Row(
                     children: [
                       Expanded(
@@ -409,7 +419,9 @@ class HomePage extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 12),
+
                   const Text(
                     'المصدر: XCHANGE',
                     style: TextStyle(
@@ -423,6 +435,7 @@ class HomePage extends StatelessWidget {
           ],
 
           const SizedBox(height: 22),
+
           const Text(
             'العملات العالمية',
             style: TextStyle(
@@ -431,6 +444,7 @@ class HomePage extends StatelessWidget {
               color: darkGreen,
             ),
           ),
+
           const SizedBox(height: 10),
 
           if (globalRates.isEmpty)
@@ -461,6 +475,7 @@ class HomePage extends StatelessWidget {
             ),
 
           const SizedBox(height: 12),
+
           const Text(
             'المؤسس والمطور: ضرغام وتوت',
             textAlign: TextAlign.center,
@@ -469,6 +484,7 @@ class HomePage extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 20),
         ],
       ),
@@ -551,13 +567,14 @@ class _CurrencyTile extends StatelessWidget {
     );
   }
 }
-
 class ConverterPage extends StatefulWidget {
   final ExchangeRate? usd;
+  final List<ExchangeRate> globalRates;
 
   const ConverterPage({
     super.key,
     required this.usd,
+    required this.globalRates,
   });
 
   @override
@@ -566,7 +583,9 @@ class ConverterPage extends StatefulWidget {
 
 class _ConverterPageState extends State<ConverterPage> {
   final TextEditingController controller = TextEditingController();
-  double? result;
+
+  String fromCode = 'USD';
+  String toCode = 'IQD';
 
   @override
   void dispose() {
@@ -574,26 +593,109 @@ class _ConverterPageState extends State<ConverterPage> {
     super.dispose();
   }
 
-  void calculate() {
-    final amount = double.tryParse(
-      controller.text.trim().replaceAll(',', '.'),
-    );
+  List<_ConverterCurrency> get currencies {
+    final List<_ConverterCurrency> list = [];
 
-    if (amount == null || amount < 0 || widget.usd == null) {
-      setState(() {
-        result = null;
-      });
-      return;
+    if (widget.usd != null) {
+      list.add(
+        _ConverterCurrency(
+          code: widget.usd!.code,
+          name: widget.usd!.name,
+          buy: widget.usd!.buy,
+          sell: widget.usd!.sell,
+        ),
+      );
     }
 
+    for (final rate in widget.globalRates) {
+      if (rate.code == 'USD' || rate.code == 'IQD') {
+        continue;
+      }
+
+      list.add(
+        _ConverterCurrency(
+          code: rate.code,
+          name: rate.name,
+          buy: rate.buy,
+          sell: rate.sell,
+        ),
+      );
+    }
+
+    list.add(
+      const _ConverterCurrency(
+        code: 'IQD',
+        name: 'الدينار العراقي',
+        buy: 1,
+        sell: 1,
+      ),
+    );
+
+    return list;
+  }
+
+  _ConverterCurrency? _findCurrency(String code) {
+    for (final currency in currencies) {
+      if (currency.code == code) {
+        return currency;
+      }
+    }
+    return null;
+  }
+
+  String _formatResult(double value, String code) {
+    if (code == 'IQD') {
+      return _fmt(value);
+    }
+
+    return value.toStringAsFixed(4).replaceFirst(
+          RegExp(r'\.?0+$'),
+          '',
+        );
+  }
+
+  void _swapCurrencies() {
     setState(() {
-      result = amount * widget.usd!.sell;
+      final oldFrom = fromCode;
+      fromCode = toCode;
+      toCode = oldFrom;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final rate = widget.usd?.sell;
+    final availableCurrencies = currencies;
+
+    final validCodes = availableCurrencies
+        .map((currency) => currency.code)
+        .toSet();
+
+    final selectedFrom = validCodes.contains(fromCode)
+        ? fromCode
+        : (validCodes.contains('USD') ? 'USD' : 'IQD');
+
+    final selectedTo = validCodes.contains(toCode)
+        ? toCode
+        : 'IQD';
+
+    final source = _findCurrency(selectedFrom);
+    final target = _findCurrency(selectedTo);
+
+    final amount = double.tryParse(
+      controller.text.trim().replaceAll(',', '.'),
+    );
+
+    double? convertedAmount;
+    double? conversionRate;
+
+    if (amount != null &&
+        amount >= 0 &&
+        source != null &&
+        target != null &&
+        target.sell > 0) {
+      conversionRate = source.buy / target.sell;
+      convertedAmount = amount * conversionRate;
+    }
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -606,81 +708,237 @@ class _ConverterPageState extends State<ConverterPage> {
             color: darkGreen,
           ),
         ),
+
+        const SizedBox(height: 8),
+
+        const Text(
+          'حوّل بين العملات المتاحة في التطبيق بسهولة.',
+          style: TextStyle(
+            color: Colors.black54,
+            fontSize: 14,
+          ),
+        ),
+
         const SizedBox(height: 20),
+
         Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'الدولار الأمريكي إلى الدينار العراقي',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  'التحويل من',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
                 ),
-                const SizedBox(height: 18),
+
+                const SizedBox(height: 8),
+
+                DropdownButtonFormField<String>(
+                  value: selectedFrom,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(
+                      Icons.currency_exchange,
+                      color: green,
+                    ),
+                  ),
+                  items: availableCurrencies.map((currency) {
+                    return DropdownMenuItem<String>(
+                      value: currency.code,
+                      child: Text(
+                        '${currency.name} (${currency.code})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+
+                    setState(() {
+                      fromCode = value;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 16),
+
+                Center(
+                  child: IconButton.filled(
+                    onPressed: _swapCurrencies,
+                    style: IconButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: white,
+                    ),
+                    icon: const Icon(Icons.swap_vert),
+                    tooltip: 'عكس العملات',
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'التحويل إلى',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                DropdownButtonFormField<String>(
+                  value: selectedTo,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(
+                      Icons.currency_exchange,
+                      color: green,
+                    ),
+                  ),
+                  items: availableCurrencies.map((currency) {
+                    return DropdownMenuItem<String>(
+                      value: currency.code,
+                      child: Text(
+                        '${currency.name} (${currency.code})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+
+                    setState(() {
+                      toCode = value;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 22),
+
+                const Text(
+                  'المبلغ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
                 TextField(
                   controller: controller,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'المبلغ بالدولار',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.attach_money),
-                    focusedBorder: OutlineInputBorder(
-                      borderSide: BorderSide(color: green, width: 2),
+                  decoration: InputDecoration(
+                    labelText: 'أدخل المبلغ',
+                    border: const OutlineInputBorder(),
+                    prefixIcon: const Icon(
+                      Icons.calculate_outlined,
+                      color: green,
+                    ),
+                    suffixText: selectedFrom,
+                    focusedBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(
+                        color: green,
+                        width: 2,
+                      ),
                     ),
                   ),
-                  onChanged: (_) => calculate(),
+                  onChanged: (_) {
+                    setState(() {});
+                  },
                 ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: white,
-                    ),
-                    onPressed: calculate,
-                    icon: const Icon(Icons.calculate),
-                    label: const Text('احسب'),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                if (result != null)
+
+                const SizedBox(height: 22),
+
+                if (convertedAmount != null) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: page,
                       border: Border.all(color: gold),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
                       children: [
-                        const Text('القيمة بالدينار العراقي'),
-                        const SizedBox(height: 8),
+                        const Text(
+                          'نتيجة التحويل',
+                          style: TextStyle(
+                            color: Colors.black54,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 10),
+
                         Text(
-                          '${_fmt(result!)} د.ع',
+                          '${_formatResult(convertedAmount, selectedTo)} $selectedTo',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 25,
                             color: green,
                             fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        Text(
+                          '1 $selectedFrom = '
+                          '${_formatResult(conversionRate!, selectedTo)} '
+                          '$selectedTo',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.black54,
+                            fontSize: 13,
                           ),
                         ),
                       ],
                     ),
                   ),
-                const SizedBox(height: 16),
-                if (rate != null)
-                  Text(
-                    'سعر الدولار: ${_fmt(rate)} د.ع',
-                    style: const TextStyle(color: Colors.black54),
-                  )
-                else
+                ] else if (controller.text.isNotEmpty) ...[
                   const Text(
-                    'السعر غير متاح حالياً',
+                    'يرجى إدخال مبلغ صحيح وتوفر أسعار العملات.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.red),
                   ),
+                ],
+
+                const SizedBox(height: 18),
+
+                const Divider(),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'طريقة الحساب',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                const Text(
+                  'يعتمد التحويل على أسعار الشراء والبيع المتاحة، '
+                  'وتتم التحويلات بين العملات عبر الدينار العراقي. '
+                  'أسعار العملات العالمية أسعار مرجعية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                    height: 1.6,
+                  ),
+                ),
               ],
             ),
           ),
@@ -690,6 +948,19 @@ class _ConverterPageState extends State<ConverterPage> {
   }
 }
 
+class _ConverterCurrency {
+  final String code;
+  final String name;
+  final double buy;
+  final double sell;
+
+  const _ConverterCurrency({
+    required this.code,
+    required this.name,
+    required this.buy,
+    required this.sell,
+  });
+}
 class MarketsPage extends StatelessWidget {
   final List<ExchangeRate> globalRates;
   final bool loading;
@@ -724,6 +995,7 @@ class MarketsPage extends StatelessWidget {
             color: darkGreen,
           ),
         ),
+
         const SizedBox(height: 16),
 
         Card(
@@ -737,13 +1009,14 @@ class MarketsPage extends StatelessWidget {
               'بورصة بغداد',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: const Text('متابعة أسعار الصرف في العراق'),
+            subtitle: const Text(
+              'متابعة أسعار الصرف في العراق',
+            ),
           ),
         ),
 
         const SizedBox(height: 12),
 
-        // قسم أسعار الذهب
         GoldPricesCard(
           goldPrices: goldPrices,
           loading: goldLoading,
@@ -753,10 +1026,12 @@ class MarketsPage extends StatelessWidget {
 
         const SizedBox(height: 12),
 
-        
         Card(
           child: ListTile(
-            leading: const Icon(Icons.public, color: green),
+            leading: const Icon(
+              Icons.public,
+              color: green,
+            ),
             title: const Text('مصدر البيانات'),
             subtitle: const Text(
               'أسعار الدولار: XCHANGE\n'
@@ -791,9 +1066,11 @@ class GoldPricesCard extends StatelessWidget {
       case 'xau_iqd_g21':
       case 'xau_iqd_mithqal21':
         return 'ذهب عيار 21';
+
       case 'xau_iqd_g24':
       case 'xau_iqd_mithqal24':
         return 'ذهب عيار 24';
+
       default:
         return 'سعر الذهب';
     }
@@ -820,7 +1097,9 @@ class GoldPricesCard extends StatelessWidget {
                   color: gold,
                   size: 28,
                 ),
+
                 const SizedBox(width: 8),
+
                 const Expanded(
                   child: Text(
                     'أسعار الذهب في العراق',
@@ -831,20 +1110,27 @@ class GoldPricesCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 IconButton(
                   onPressed: loading ? null : onRefresh,
-                  icon: const Icon(Icons.refresh, color: green),
+                  icon: const Icon(
+                    Icons.refresh,
+                    color: green,
+                  ),
                   tooltip: 'تحديث أسعار الذهب',
                 ),
               ],
             ),
+
             const Divider(height: 20),
 
             if (loading && goldPrices == null)
               const Padding(
                 padding: EdgeInsets.all(20),
                 child: Center(
-                  child: CircularProgressIndicator(color: green),
+                  child: CircularProgressIndicator(
+                    color: green,
+                  ),
                 ),
               ),
 
@@ -876,7 +1162,9 @@ class GoldPricesCard extends StatelessWidget {
                                 fontSize: 15,
                               ),
                             ),
+
                             const SizedBox(height: 3),
+
                             Text(
                               _goldUnit(item.unit),
                               style: const TextStyle(
@@ -887,7 +1175,9 @@ class GoldPricesCard extends StatelessWidget {
                           ],
                         ),
                       ),
+
                       const SizedBox(width: 8),
+
                       Text(
                         '${_fmt(item.value)} د.ع',
                         style: const TextStyle(
@@ -911,6 +1201,7 @@ class GoldPricesCard extends StatelessWidget {
                   fontSize: 12,
                 ),
               ),
+
               const SizedBox(height: 5),
 
               Text(
@@ -923,6 +1214,7 @@ class GoldPricesCard extends StatelessWidget {
 
               if (goldPrices!.updatedAt != null) ...[
                 const SizedBox(height: 5),
+
                 Text(
                   'آخر تحديث: ${_dateTime(goldPrices!.updatedAt!.toLocal())}',
                   style: const TextStyle(
@@ -958,6 +1250,7 @@ class GoldPricesCard extends StatelessWidget {
 
               if (error != null) ...[
                 const SizedBox(height: 8),
+
                 Text(
                   error!,
                   style: const TextStyle(
@@ -973,7 +1266,6 @@ class GoldPricesCard extends StatelessWidget {
     );
   }
 }
-
 class SettingsPage extends StatelessWidget {
   final DateTime? lastFetchedAt;
   final bool loading;
@@ -999,11 +1291,15 @@ class SettingsPage extends StatelessWidget {
             color: darkGreen,
           ),
         ),
+
         const SizedBox(height: 16),
 
         Card(
           child: ListTile(
-            leading: const Icon(Icons.refresh, color: green),
+            leading: const Icon(
+              Icons.refresh,
+              color: green,
+            ),
             title: const Text('تحديث الأسعار'),
             subtitle: Text(
               loading
@@ -1019,14 +1315,20 @@ class SettingsPage extends StatelessWidget {
                       color: green,
                     ),
                   )
-                : const Icon(Icons.arrow_forward_ios, size: 16),
+                : const Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                  ),
             onTap: loading ? null : onRefresh,
           ),
         ),
 
         Card(
           child: ListTile(
-            leading: const Icon(Icons.schedule, color: green),
+            leading: const Icon(
+              Icons.schedule,
+              color: green,
+            ),
             title: const Text('آخر تحديث'),
             subtitle: Text(
               lastFetchedAt == null
@@ -1038,7 +1340,10 @@ class SettingsPage extends StatelessWidget {
 
         Card(
           child: const ListTile(
-            leading: Icon(Icons.info_outline, color: green),
+            leading: Icon(
+              Icons.info_outline,
+              color: green,
+            ),
             title: Text('عن التطبيق'),
             subtitle: Text(
               'البورصة العراقية\n'
@@ -1061,5 +1366,3 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
-
- 
