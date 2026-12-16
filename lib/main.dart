@@ -82,20 +82,29 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int selectedIndex = 0;
+
   List<ExchangeRate> rates = [];
+
   bool loading = true;
   String? error;
+
   DateTime? lastFetchedAt;
+
+  GoldPriceData? goldPrices;
+  bool goldLoading = true;
+  String? goldError;
+
   Timer? refreshTimer;
 
   @override
   void initState() {
     super.initState();
-    loadRates();
+
+    refreshAll();
 
     refreshTimer = Timer.periodic(
       const Duration(minutes: 60),
-      (_) => loadRates(),
+      (_) => refreshAll(),
     );
   }
 
@@ -105,6 +114,7 @@ class _MainShellState extends State<MainShell> {
     super.dispose();
   }
 
+  // تحديث أسعار العملات
   Future<void> loadRates() async {
     if (!mounted) return;
 
@@ -115,6 +125,7 @@ class _MainShellState extends State<MainShell> {
 
     try {
       final result = await ExchangeRateService.fetchRates();
+
       if (!mounted) return;
 
       setState(() {
@@ -136,9 +147,46 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  // تحديث أسعار الذهب بشكل مستقل عن العملات
+  Future<void> loadGoldPrices() async {
+    if (!mounted) return;
+
+    setState(() {
+      goldLoading = true;
+      goldError = null;
+    });
+
+    try {
+      final result = await ExchangeRateService.fetchGoldPrices();
+
+      if (!mounted) return;
+
+      setState(() {
+        goldPrices = result;
+        goldLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        goldLoading = false;
+        goldError = 'تعذر جلب أسعار الذهب حالياً.';
+      });
+    }
+  }
+
+  // تحديث العملات والذهب معاً
+  Future<void> refreshAll() async {
+    await Future.wait([
+      loadRates(),
+      loadGoldPrices(),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final usdRates = rates.where((r) => r.code == 'USD');
+
     final ExchangeRate? usd =
         usdRates.isEmpty ? null : usdRates.first;
 
@@ -152,18 +200,22 @@ class _MainShellState extends State<MainShell> {
         loading: loading,
         error: error,
         lastFetchedAt: lastFetchedAt,
-        onRefresh: loadRates,
+        onRefresh: refreshAll,
       ),
       ConverterPage(usd: usd),
       MarketsPage(
         globalRates: globalRates,
         loading: loading,
         lastFetchedAt: lastFetchedAt,
+        goldPrices: goldPrices,
+        goldLoading: goldLoading,
+        goldError: goldError,
+        onRefreshGold: loadGoldPrices,
       ),
       SettingsPage(
         lastFetchedAt: lastFetchedAt,
-        loading: loading,
-        onRefresh: loadRates,
+        loading: loading || goldLoading,
+        onRefresh: refreshAll,
       ),
     ];
 
@@ -177,7 +229,7 @@ class _MainShellState extends State<MainShell> {
           ),
           actions: [
             IconButton(
-              onPressed: loading ? null : loadRates,
+              onPressed: loading || goldLoading ? null : refreshAll,
               icon: const Icon(Icons.refresh),
               tooltip: 'تحديث الأسعار',
             ),
@@ -220,6 +272,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
+
 class HomePage extends StatelessWidget {
   final ExchangeRate? usd;
   final List<ExchangeRate> globalRates;
@@ -498,6 +551,7 @@ class _CurrencyTile extends StatelessWidget {
     );
   }
 }
+
 class ConverterPage extends StatefulWidget {
   final ExchangeRate? usd;
 
@@ -635,16 +689,26 @@ class _ConverterPageState extends State<ConverterPage> {
     );
   }
 }
+
 class MarketsPage extends StatelessWidget {
   final List<ExchangeRate> globalRates;
   final bool loading;
   final DateTime? lastFetchedAt;
+
+  final GoldPriceData? goldPrices;
+  final bool goldLoading;
+  final String? goldError;
+  final Future<void> Function() onRefreshGold;
 
   const MarketsPage({
     super.key,
     required this.globalRates,
     required this.loading,
     required this.lastFetchedAt,
+    required this.goldPrices,
+    required this.goldLoading,
+    required this.goldError,
+    required this.onRefreshGold,
   });
 
   @override
@@ -661,6 +725,7 @@ class MarketsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
         Card(
           child: ListTile(
             leading: const Icon(
@@ -675,49 +740,20 @@ class MarketsPage extends StatelessWidget {
             subtitle: const Text('متابعة أسعار الصرف في العراق'),
           ),
         ),
+
         const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'العملات العالمية',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: darkGreen,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (loading && globalRates.isEmpty)
-                  const Center(
-                    child: CircularProgressIndicator(color: green),
-                  ),
-                if (!loading && globalRates.isEmpty)
-                  const Text('لا توجد بيانات متاحة حالياً.'),
-                ...globalRates.map(
-                  (rate) => _CurrencyTile(rate: rate),
-                ),
-              ],
-            ),
-          ),
+
+        // قسم أسعار الذهب
+        GoldPricesCard(
+          goldPrices: goldPrices,
+          loading: goldLoading,
+          error: goldError,
+          onRefresh: onRefreshGold,
         ),
+
         const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.schedule, color: green),
-            title: const Text('جدول تحديث الأسعار'),
-            subtitle: Text(
-              lastFetchedAt == null
-                  ? 'التحديث كل 60 دقيقة أثناء تشغيل التطبيق'
-                  : 'آخر جلب من الخادم: ${_dateTime(lastFetchedAt!)}\n'
-                      'التحديث كل 60 دقيقة أثناء تشغيل التطبيق',
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+
+        
         Card(
           child: ListTile(
             leading: const Icon(Icons.public, color: green),
@@ -728,11 +764,216 @@ class MarketsPage extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 20),
       ],
     );
   }
 }
+
+// بطاقة أسعار الذهب
+class GoldPricesCard extends StatelessWidget {
+  final GoldPriceData? goldPrices;
+  final bool loading;
+  final String? error;
+  final Future<void> Function() onRefresh;
+
+  const GoldPricesCard({
+    super.key,
+    required this.goldPrices,
+    required this.loading,
+    required this.error,
+    required this.onRefresh,
+  });
+
+  String _goldTitle(String key) {
+    switch (key) {
+      case 'xau_iqd_g21':
+      case 'xau_iqd_mithqal21':
+        return 'ذهب عيار 21';
+      case 'xau_iqd_g24':
+      case 'xau_iqd_mithqal24':
+        return 'ذهب عيار 24';
+      default:
+        return 'سعر الذهب';
+    }
+  }
+
+  String _goldUnit(String unit) {
+    if (unit == 'per_gram') return 'للغرام الواحد';
+    if (unit == 'per_mithqal') return 'للمثقال (5 غرامات)';
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.workspace_premium,
+                  color: gold,
+                  size: 28,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'أسعار الذهب في العراق',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: darkGreen,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: loading ? null : onRefresh,
+                  icon: const Icon(Icons.refresh, color: green),
+                  tooltip: 'تحديث أسعار الذهب',
+                ),
+              ],
+            ),
+            const Divider(height: 20),
+
+            if (loading && goldPrices == null)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Center(
+                  child: CircularProgressIndicator(color: green),
+                ),
+              ),
+
+            if (error != null && goldPrices == null)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  error!,
+                  style: const TextStyle(color: Colors.red),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+            if (goldPrices != null) ...[
+              ...goldPrices!.series.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _goldTitle(item.key),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: darkGreen,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              _goldUnit(item.unit),
+                              style: const TextStyle(
+                                color: Colors.black54,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_fmt(item.value)} د.ع',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: green,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const Divider(height: 20),
+
+              Text(
+                'المصدر: ${goldPrices!.source}',
+                style: const TextStyle(
+                  color: green,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 5),
+
+              Text(
+                'السوق: ${goldPrices!.market}',
+                style: const TextStyle(
+                  color: Colors.black54,
+                  fontSize: 12,
+                ),
+              ),
+
+              if (goldPrices!.updatedAt != null) ...[
+                const SizedBox(height: 5),
+                Text(
+                  'آخر تحديث: ${_dateTime(goldPrices!.updatedAt!.toLocal())}',
+                  style: const TextStyle(
+                    color: Colors.black54,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 10),
+
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: page,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: gold.withOpacity(0.6),
+                  ),
+                ),
+                child: Text(
+                  goldPrices!.note.isNotEmpty
+                      ? goldPrices!.note
+                      : 'الأسعار استرشادية وقد تختلف عن أسعار محلات الصاغة.',
+                  style: const TextStyle(
+                    color: Colors.black87,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+
+              if (error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  error!,
+                  style: const TextStyle(
+                    color: Colors.red,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class SettingsPage extends StatelessWidget {
   final DateTime? lastFetchedAt;
   final bool loading;
@@ -759,6 +1000,7 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+
         Card(
           child: ListTile(
             leading: const Icon(Icons.refresh, color: green),
@@ -781,6 +1023,7 @@ class SettingsPage extends StatelessWidget {
             onTap: loading ? null : onRefresh,
           ),
         ),
+
         Card(
           child: ListTile(
             leading: const Icon(Icons.schedule, color: green),
@@ -792,6 +1035,7 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ),
+
         Card(
           child: const ListTile(
             leading: Icon(Icons.info_outline, color: green),
@@ -802,7 +1046,9 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(height: 24),
+
         const Text(
           'المؤسس والمطور: ضرغام وتوت',
           textAlign: TextAlign.center,
@@ -815,3 +1061,5 @@ class SettingsPage extends StatelessWidget {
     );
   }
 }
+
+ 
