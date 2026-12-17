@@ -275,6 +275,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 }
+
 class HomePage extends StatelessWidget {
   final ExchangeRate? usd;
   final List<ExchangeRate> globalRates;
@@ -567,6 +568,7 @@ class _CurrencyTile extends StatelessWidget {
     );
   }
 }
+
 class ConverterPage extends StatefulWidget {
   final ExchangeRate? usd;
   final List<ExchangeRate> globalRates;
@@ -794,158 +796,114 @@ class _ConverterPageState extends State<ConverterPage> {
                 DropdownButtonFormField<String>(
                   value: selectedTo,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(
-                      Icons.currency_exchange,
-                      color: green,
-                    ),
-                  ),
-                  items: availableCurrencies.map((currency) {
-                    return DropdownMenuItem<String>(
-                      value: currency.code,
-                      child: Text(
-                        '${currency.name} (${currency.code})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value == null) return;
-
-                    setState(() {
-                      toCode = value;
-                    });
-                  },
-                ),
-
-                const SizedBox(height: 22),
-
-                const Text(
-                  'المبلغ',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: darkGreen,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                TextField(
-                  controller: controller,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: 'أدخل المبلغ',
-                    border: const OutlineInputBorder(),
-                    prefixIcon: const Icon(
-                      Icons.calculate_outlined,
-                      color: green,
-                    ),
-                    suffixText: selectedFrom,
-                    focusedBorder: const OutlineInputBorder(
-                      borderSide: BorderSide(
-                        color: green,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  onChanged: (_) {
-                    setState(() {});
-                  },
-                ),
-
-                const SizedBox(height: 22),
-
-                if (convertedAmount != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: page,
-                      border: Border.all(color: gold),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'نتيجة التحويل',
-                          style: TextStyle(
-                            color: Colors.black54,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Text(
-                          '${_formatResult(convertedAmount, selectedTo)} $selectedTo',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 25,
-                            color: green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Text(
-                          '1 $selectedFrom = '
-                          '${_formatResult(conversionRate!, selectedTo)} '
-                          '$selectedTo',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.black54,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else if (controller.text.isNotEmpty) ...[
-                  const Text(
-                    'يرجى إدخال مبلغ صحيح وتوفر أسعار العملات.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.red),
-                  ),
-                ],
-
-                const SizedBox(height: 18),
-
-                const Divider(),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  'طريقة الحساب',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: darkGreen,
-                  ),
-                ),
-
-                const SizedBox(height: 6),
-
-                const Text(
-                  'يعتمد التحويل على أسعار الشراء والبيع المتاحة، '
-                  'وتتم التحويلات بين العملات عبر الدينار العراقي. '
-                  'أسعار العملات العالمية أسعار مرجعية.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                    height: 1.6,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+decoration: const InputDecoration(
+  border: OutlineInputBorder(),
+  prefixIcon: Icon(
+    Icons.currency_exchange,
+    color: green,
+  ),
+),
+items: availableCurrencies.map((currency) {
+  return DropdownMenuItem<String>(
+    value: currency.code,
+    child: Text(
+      '${currency.code} - ${currency.name}',
+    ),
+  );
+}).toList(),
+onChanged: (value) {
+  if (value != null) {
+    setState(() {
+      toCode = value;
+    });
   }
+},
+),
+                const SizedBox(height: 22),
+
+const Text(
+  'المبلغ',
+  style: TextStyle(
+    fontWeight: FontWeight.bold,
+    fontSize: 16,
+  ),
+),
+
+const SizedBox(height: 8),
+
+TextField(
+  controller: controller,
+  keyboardType: const TextInputType.numberWithOptions(
+    decimal: true,
+  ),
+  decoration: const InputDecoration(
+    border: OutlineInputBorder(),
+    prefixIcon: Icon(
+      Icons.edit,
+      color: green,
+    ),
+    hintText: 'أدخل المبلغ',
+  ),
+),
+
+const SizedBox(height: 22),
+
+Container(
+  width: double.infinity,
+  padding: const EdgeInsets.all(18),
+  decoration: BoxDecoration(
+    color: page,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: green.withOpacity(0.3)),
+  ),
+  child: Column(
+    children: [
+      const Text(
+        'نتيجة التحويل',
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: darkGreen,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Text(
+        convertedAmount == null
+            ? 'أدخل مبلغاً صحيحاً'
+            : '${_fmt(convertedAmount)} $selectedTo',
+        style: const TextStyle(
+          fontSize: 25,
+          fontWeight: FontWeight.bold,
+          color: green,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Text(
+        '1 $selectedFrom = ${_fmt(conversionRate)} $selectedTo',
+        style: const TextStyle(
+          color: darkGreen,
+          fontSize: 14,
+        ),
+      ),
+    ],
+  ),
+),
+                const SizedBox(height: 16),
+
+Text(
+  'يتم التحويل اعتماداً على أسعار الشراء والبيع المعروضة في التطبيق.',
+  textAlign: TextAlign.center,
+  style: TextStyle(
+    color: Colors.grey.shade700,
+    fontSize: 12,
+  ),
+),
+],
+),
+),
+),
+);
+}
 }
 
 class _ConverterCurrency {
@@ -961,408 +919,312 @@ class _ConverterCurrency {
     required this.sell,
   });
 }
-class MarketsPage extends StatelessWidget {
-  final List<ExchangeRate> globalRates;
-  final bool loading;
-  final DateTime? lastFetchedAt;
-
-  final GoldPriceData? goldPrices;
+        class MarketsPage extends StatelessWidget {
+  final List<GoldPriceItem> goldPrices;
   final bool goldLoading;
   final String? goldError;
-  final Future<void> Function() onRefreshGold;
 
   const MarketsPage({
     super.key,
-    required this.globalRates,
-    required this.loading,
-    required this.lastFetchedAt,
     required this.goldPrices,
     required this.goldLoading,
     required this.goldError,
-    required this.onRefreshGold,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'الأسواق والعملات',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: darkGreen,
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.account_balance,
-              color: green,
-              size: 32,
-            ),
-            title: const Text(
-              'بورصة بغداد',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text(
-              'متابعة أسعار الصرف في العراق',
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        GoldPricesCard(
-          goldPrices: goldPrices,
-          loading: goldLoading,
-          error: goldError,
-          onRefresh: onRefreshGold,
-        ),
-
-        const SizedBox(height: 12),
-
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.public,
-              color: green,
-            ),
-            title: const Text('مصدر البيانات'),
-            subtitle: const Text(
-              'أسعار الدولار: XCHANGE\n'
-              'العملات العالمية: حسب البيانات المتاحة من مزود الخدمة',
+    return Scaffold(
+      backgroundColor: page,
+      appBar: AppBar(
+        title: const Text('الأسواق'),
+        backgroundColor: darkGreen,
+        foregroundColor: white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.account_balance,
+                color: green,
+                size: 32,
+              ),
+              title: const Text(
+                'بورصة بغداد',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              subtitle: const Text(
+                'متابعة أسعار العملات والذهب في العراق',
+              ),
             ),
           ),
-        ),
 
-        const SizedBox(height: 20),
-      ],
+          const SizedBox(height: 16),
+
+          GoldPricesCard(
+            goldPrices: goldPrices,
+            loading: goldLoading,
+            error: goldError,
+          ),
+
+          const SizedBox(height: 16),
+          GoldCalculatorCard(
+  goldPrices: goldPrices,
+),
+
+const SizedBox(height: 20),
+        ],
+      ),
     );
   }
-}
+        }
+        class GoldCalculatorCard extends StatefulWidget {
+  final List<GoldPriceItem> goldPrices;
 
-// بطاقة أسعار الذهب
-class GoldPricesCard extends StatelessWidget {
-  final GoldPriceData? goldPrices;
-  final bool loading;
-  final String? error;
-  final Future<void> Function() onRefresh;
-
-  const GoldPricesCard({
+  const GoldCalculatorCard({
     super.key,
     required this.goldPrices,
-    required this.loading,
-    required this.error,
-    required this.onRefresh,
   });
 
-  String _goldTitle(String key) {
-    switch (key) {
-      case 'xau_iqd_g21':
-      case 'xau_iqd_mithqal21':
-        return 'ذهب عيار 21';
+  @override
+  State<GoldCalculatorCard> createState() =>
+      _GoldCalculatorCardState();
+}
 
-      case 'xau_iqd_g24':
-      case 'xau_iqd_mithqal24':
-        return 'ذهب عيار 24';
+class _GoldCalculatorCardState
+    extends State<GoldCalculatorCard> {
+  final TextEditingController weightController =
+      TextEditingController();
 
-      default:
-        return 'سعر الذهب';
-    }
-  }
+  final TextEditingController makingFeeController =
+      TextEditingController();
 
-  String _goldUnit(String unit) {
-    if (unit == 'per_gram') return 'للغرام الواحد';
-    if (unit == 'per_mithqal') return 'للمثقال (5 غرامات)';
-    return '';
-  }
+  int selectedKarat = 21;
 
   @override
+  void dispose() {
+    weightController.dispose();
+    makingFeeController.dispose();
+    super.dispose();
+  }
+        double get gramPrice {
+    final key = selectedKarat == 21
+        ? 'xau_iqd_g21'
+        : 'xau_iqd_g24';
+
+    for (final item in widget.goldPrices) {
+      if (item.key == key &&
+          item.unit == 'per_gram' &&
+          item.value > 0) {
+        return item.value.toDouble();
+      }
+    }
+
+    return 0;
+  }
+
+  double? _parseNumber(String value) {
+    final normalized = value
+        .trim()
+        .replaceAll(',', '')
+        .replaceAll('٫', '.')
+        .replaceAll('٬', '');
+
+    return double.tryParse(normalized);
+  }
+
+  double get total {
+    final weight = _parseNumber(weightController.text);
+    final fee = _parseNumber(makingFeeController.text);
+
+    if (weight == null || fee == null || gramPrice <= 0) {
+      return 0;
+    }
+
+    return weight * (gramPrice + fee);
+  }
+        @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            const Row(
               children: [
-                const Icon(
-                  Icons.workspace_premium,
-                  color: gold,
+                Icon(
+                  Icons.calculate,
+                  color: green,
                   size: 28,
                 ),
-
-                const SizedBox(width: 8),
-
-                const Expanded(
-                  child: Text(
-                    'أسعار الذهب في العراق',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: darkGreen,
-                    ),
+                SizedBox(width: 10),
+                Text(
+                  'حاسبة الذهب',
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: darkGreen,
                   ),
-                ),
-
-                IconButton(
-                  onPressed: loading ? null : onRefresh,
-                  icon: const Icon(
-                    Icons.refresh,
-                    color: green,
-                  ),
-                  tooltip: 'تحديث أسعار الذهب',
                 ),
               ],
             ),
 
-            const Divider(height: 20),
+            const SizedBox(height: 18),
 
-            if (loading && goldPrices == null)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: green,
-                  ),
+            const Text(
+              'اختر عيار الذهب',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            DropdownButtonFormField<int>(
+              value: selectedKarat,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(
+                  Icons.diamond,
+                  color: gold,
                 ),
               ),
-
-            if (error != null && goldPrices == null)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  error!,
-                  style: const TextStyle(color: Colors.red),
-                  textAlign: TextAlign.center,
+              items: const [
+                DropdownMenuItem(
+                  value: 21,
+                  child: Text('عيار 21'),
                 ),
-              ),
-
-            if (goldPrices != null) ...[
-              ...goldPrices!.series.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _goldTitle(item.key),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: darkGreen,
-                                fontSize: 15,
-                              ),
-                            ),
-
-                            const SizedBox(height: 3),
-
-                            Text(
-                              _goldUnit(item.unit),
-                              style: const TextStyle(
-                                color: Colors.black54,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Text(
-                        '${_fmt(item.value)} د.ع',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: green,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
+                DropdownMenuItem(
+                  value: 24,
+                  child: Text('عيار 24'),
                 ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    selectedKarat = value;
+                  });
+                }
+              },
+            ),
+
+            const SizedBox(height: 14),
+
+            Text(
+              'سعر الغرام: ${_fmt(gramPrice)} دينار عراقي',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: green,
               ),
+            ),
+                        const SizedBox(height: 18),
 
-              const Divider(height: 20),
+            const Text(
+              'وزن الذهب بالغرام',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
 
-              Text(
-                'المصدر: ${goldPrices!.source}',
-                style: const TextStyle(
+            const SizedBox(height: 8),
+
+            TextField(
+              controller: weightController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(
+                  Icons.scale,
                   color: green,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                ),
+                hintText: 'أدخل الوزن بالغرام',
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            const Text(
+              'أجور الصياغة لكل غرام',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            TextField(
+              controller: makingFeeController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(
+                  Icons.payments,
+                  color: gold,
+                ),
+                hintText: 'أدخل أجور الصياغة للغرام الواحد',
+              ),
+            ),
+
+            const SizedBox(height: 18),
+                        Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: page,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: green.withOpacity(0.3),
                 ),
               ),
+              child: Column(
+                children: [
+                  const Text(
+                    'الإجمالي التقريبي',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: darkGreen,
+                    ),
+                  ),
 
-              const SizedBox(height: 5),
+                  const SizedBox(height: 10),
 
-              Text(
-                'السوق: ${goldPrices!.market}',
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 12,
-                ),
+                  Text(
+                    '${_fmt(total)} دينار عراقي',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: green,
+                    ),
+                  ),
+                ],
               ),
+            ),
 
-              if (goldPrices!.updatedAt != null) ...[
-                const SizedBox(height: 5),
+            const SizedBox(height: 12),
 
-                Text(
-                  'آخر تحديث: ${_dateTime(goldPrices!.updatedAt!.toLocal())}',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 10),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: page,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: gold.withOpacity(0.6),
-                  ),
-                ),
-                child: Text(
-                  goldPrices!.note.isNotEmpty
-                      ? goldPrices!.note
-                      : 'الأسعار استرشادية وقد تختلف عن أسعار محلات الصاغة.',
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontSize: 12,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
+            const Text(
+              'الحساب يعتمد على سعر الغرام وأجور الصياغة التي تدخلها بنفسك. السعر استرشادي وقد يختلف عن سعر الصائغ.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey,
               ),
-
-              if (error != null) ...[
-                const SizedBox(height: 8),
-
-                Text(
-                  error!,
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ],
+              textAlign: TextAlign.center,
+            ),
           ],
         ),
       ),
     );
   }
-}
-class SettingsPage extends StatelessWidget {
-  final DateTime? lastFetchedAt;
-  final bool loading;
-  final Future<void> Function() onRefresh;
-
-  const SettingsPage({
-    super.key,
-    required this.lastFetchedAt,
-    required this.loading,
-    required this.onRefresh,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'الإعدادات',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: darkGreen,
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.refresh,
-              color: green,
-            ),
-            title: const Text('تحديث الأسعار'),
-            subtitle: Text(
-              loading
-                  ? 'جارٍ تحديث البيانات...'
-                  : 'اضغط لتحديث الأسعار الآن',
-            ),
-            trailing: loading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: green,
-                    ),
-                  )
-                : const Icon(
-                    Icons.arrow_forward_ios,
-                    size: 16,
-                  ),
-            onTap: loading ? null : onRefresh,
-          ),
-        ),
-
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.schedule,
-              color: green,
-            ),
-            title: const Text('آخر تحديث'),
-            subtitle: Text(
-              lastFetchedAt == null
-                  ? 'لم يتم جلب الأسعار بعد'
-                  : _dateTime(lastFetchedAt!),
-            ),
-          ),
-        ),
-
-        Card(
-          child: const ListTile(
-            leading: Icon(
-              Icons.info_outline,
-              color: green,
-            ),
-            title: Text('عن التطبيق'),
-            subtitle: Text(
-              'البورصة العراقية\n'
-              'متابعة أسعار الصرف في العراق',
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        const Text(
-          'المؤسس والمطور: ضرغام وتوت',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: darkGreen,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-}
+    }
